@@ -1,56 +1,58 @@
 # Notas Úteis
 
-App Android de notas pessoais com a paleta gamer roxa e azul do Agenda Gamer.
+Bloco de notas gamer para Android e Windows, com a paleta roxa e azul do Agenda Gamer.
 
 ## Recursos
 
-- Notas com título, descrição, categoria e marcação de favoritas.
-- Busca em títulos, descrições e categorias; filtro por categoria e favoritas.
-- Toque para visualizar uma nota; use o lápis para editá-la.
-- Categorias editáveis, com cor própria.
-- Tema neon, oceano, matrix, rosa ou fogo.
-- Senha numérica de 4 dígitos, com confirmação, teclado e bloqueio de 30 segundos após cinco erros.
-- Desbloqueio biométrico opcional, quando disponível no aparelho.
-- Cofre local criptografado com AES-GCM e chave protegida pelo Android Keystore.
-- Backup e restauração em arquivo criptografado, protegido por senha separada.
-- Bloqueio automático quando o app vai para segundo plano.
+- Notas com título, descrição, categoria e favoritas.
+- Busca, temas, categorias personalizadas, PIN e backups criptografados.
+- No Android, o cofre local usa AES-GCM e uma chave protegida pelo Android Keystore; biometria é opcional.
+- No Windows, o PIN e o cofre ficam protegidos pela criptografia do usuário do Windows (DPAPI). Biometria não está disponível nesta versão.
+- Sincronização opcional entre Android e Windows por um Gist secreto do GitHub. Notas, categorias e exclusões são criptografadas no aparelho antes do envio e mescladas por data de alteração.
 
-Os dados não são enviados a um servidor. O PIN protege o acesso ao app; não há recuperação de PIN. A senha de backup também não é salva: guarde-a separadamente, pois sem ela não será possível restaurar um arquivo.
+## Sincronização entre aparelhos
 
-## Gerar um APK local de teste
+1. Em **Configurações → Sincronização na nuvem**, crie um token pessoal do GitHub com a permissão `gist`.
+2. Crie uma senha de criptografia com pelo menos 10 caracteres. Use exatamente a mesma senha em cada aparelho e guarde-a em local seguro.
+3. Cole o token e a senha no Notas Úteis e toque em **Conectar e sincronizar**. O app guarda essas credenciais criptografadas no dispositivo.
+4. Repita a conexão no outro aparelho usando a mesma conta GitHub e senha de criptografia.
 
-Abra esta pasta no Android Studio com Android SDK 34 e JDK 17, ou use Gradle 8.7:
+O Gist é do tipo “secret” (não listado), não privado: alguém com o link do Gist pode baixar o arquivo. O arquivo contém apenas dados criptografados; a senha não é enviada ao GitHub e não pode ser recuperada. Revogue o token em GitHub → Settings → Developer settings → Personal access tokens se ele for perdido ou exposto. Desconectar um aparelho não apaga o Gist nem os dados locais.
+
+## Windows
+
+As versões publicadas incluem instalador e executável portátil. O instalador permite escolher a pasta e cria atalhos. Na primeira abertura, crie o PIN local de quatro dígitos. Como os executáveis não são assinados por um certificado comercial, o Windows pode mostrar o aviso do SmartScreen. Para compilar localmente, use Node.js 22:
+
+```powershell
+cd desktop
+npm ci
+npm run dist
+```
+
+O workflow gera `NotasUteis-Setup.exe` e `NotasUteis-portatil.exe`. Os builds automáticos ficam em [Releases do repositório](https://github.com/Jeffin-PVP/Notas-Uteis/releases).
+
+## Android
+
+Abra o projeto no Android Studio com Android SDK 34 e JDK 17, ou use Gradle 8.7:
 
 ```powershell
 gradle assembleDebug
 ```
 
-O APK de depuração será gerado em `app/build/outputs/apk/debug/app-debug.apk`.
+O APK de depuração fica em `app/build/outputs/apk/debug/app-debug.apk`.
 
-## Assinar builds do GitHub Actions
+### Assinatura dos builds Android no GitHub Actions
 
-O workflow gera um APK `release` assinado. Crie **uma única vez** um keystore, localmente, com o JDK/Android Studio:
-
-```powershell
-keytool -genkeypair -v -storetype JKS -keystore notas-uteis-release.jks -alias notas-uteis-release -keyalg RSA -keysize 2048 -validity 10000
-```
-
-Defina uma senha para o keystore e, quando solicitado, pressione Enter para usar a mesma senha na chave. Não perca nem recrie esse arquivo: futuras instalações só atualizam o app se forem assinadas com a mesma chave.
-
-Converta o arquivo para Base64 no PowerShell:
-
-```powershell
-[Convert]::ToBase64String([IO.File]::ReadAllBytes((Resolve-Path .\notas-uteis-release.jks))) | Set-Clipboard
-```
-
-No repositório GitHub, abra **Settings → Secrets and variables → Actions** e crie estes repository secrets:
+O workflow usa estes repository secrets:
 
 | Secret | Valor |
 |---|---|
-| `KEYSTORE_BASE64` | Conteúdo Base64 copiado para a área de transferência |
+| `KEYSTORE_BASE64` | Conteúdo Base64 do arquivo JKS de assinatura |
 | `KEYSTORE_PASSWORD` | Senha escolhida para o keystore |
-| `KEY_ALIAS` | `notas-uteis-release` |
+| `KEY_ALIAS` | Alias da chave de assinatura |
 
-O workflow `.github/workflows/build-apk.yml` roda em cada push e também pode ser iniciado em **Actions → Build signed Android APK → Run workflow**. Baixe `NotasUteis-release-apk` nos artifacts da execução. Cada execução recebe um `versionCode` maior para permitir instalar as atualizações por cima.
+O keystore deve ser criado uma única vez e guardado em local seguro. Não o envie ao repositório. Builds Android assinados com uma chave diferente não atualizam a instalação existente.
 
-Se já instalou uma versão de depuração, a primeira instalação assinada com esta nova chave exige desinstalar a versão de depuração uma vez. Depois disso, builds com o mesmo keystore atualizam o app sem desinstalação. O arquivo `.jks` está no `.gitignore`; nunca o envie ao repositório.
+## GitHub Releases
+
+Cada push na branch `main` (ou execução manual do workflow) compila o APK assinado e os dois aplicativos Windows. Quando todos os builds passam, o workflow publica os arquivos em uma **pre-release** do repositório, com uma tag `build-*`. Isso mantém builds automáticos separados das versões estáveis.

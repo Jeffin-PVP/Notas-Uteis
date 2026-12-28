@@ -6,3 +6,7 @@ local.properties
 *.jks
 *.p12
 *.pfx
+desktop/node_modules/
+desktop/dist/
+desktop/web/
+desktop/icon.ico

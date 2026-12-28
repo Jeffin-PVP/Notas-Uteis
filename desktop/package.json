@@ -1,0 +1,57 @@
+{
+  "name": "notas-uteis-desktop",
+  "version": "1.1.0",
+  "description": "Notas Úteis para Windows",
+  "author": "Jeffin-PVP",
+  "main": "main.js",
+  "scripts": {
+    "start": "node build-icon.js && electron .",
+    "dist": "node build-icon.js && node copy-web.js && electron-builder --win",
+    "test": "node --test"
+  },
+  "build": {
+    "appId": "com.notasuteis.desktop",
+    "productName": "Notas Úteis",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "main.js",
+      "preload.js",
+      "package.json",
+      "icon.ico",
+      "web/index.html"
+    ],
+    "win": {
+      "icon": "icon.ico",
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        },
+        {
+          "target": "portable",
+          "arch": ["x64"]
+        }
+      ]
+    },
+    "nsis": {
+      "artifactName": "NotasUteis-Setup.${ext}",
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "shortcutName": "Notas Úteis"
+    },
+    "portable": {
+      "artifactName": "NotasUteis-portatil.${ext}"
+    }
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "26.18.0"
+  },
+  "overrides": {
+    "minimatch": "11.0.28",
+    "semver": "7.8.6",
+    "tar": "8.2.3"
+  }
+}

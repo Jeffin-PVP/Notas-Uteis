@@ -413,8 +413,78 @@ public class MainActivity extends FragmentActivity {
         }
 
         @JavascriptInterface
+        public String getCloudConfig() {
+            String saved = prefs().getString("cloud_config", null);
+            if (saved == null) return "{}";
+            try {
+                return decryptLocal(saved);
+            } catch (Exception e) {
+                throw new IllegalStateException("Não foi possível abrir as configurações de nuvem.", e);
+            }
+        }
+
+        @JavascriptInterface
+        public void saveCloudConfig(String json) {
+            try {
+                JSONObject config = new JSONObject(json);
+                String token = config.optString("token", "");
+                String password = config.optString("password", "");
+                String gist = config.optString("gist", "");
+                if (token.length() > 500 || gist.length() > 100
+                        || (!token.isEmpty() && password.length() < 10)) {
+                    throw new IllegalArgumentException("Configuração de nuvem inválida.");
+                }
+                String encrypted = encryptLocal(config.toString());
+                if (!prefs().edit().putString("cloud_config", encrypted).commit()) {
+                    throw new IllegalStateException("Não foi possível salvar as configurações de nuvem.");
+                }
+            } catch (Exception e) {
+                throw new IllegalStateException("Não foi possível salvar as configurações de nuvem.", e);
+            }
+        }
+
+        @JavascriptInterface
+        public String encryptCloud(String json, String password) {
+            if (password == null || password.length() < 10 || json == null
+                    || json.getBytes(StandardCharsets.UTF_8).length > MAX_DATA_BYTES) {
+                throw new IllegalArgumentException("Dados ou senha de sincronização inválidos.");
+            }
+            try {
+                return backupEnvelope(json, password);
+            } catch (Exception e) {
+                throw new IllegalStateException("Não foi possível criptografar os dados para a nuvem.", e);
+            }
+        }
+
+        @JavascriptInterface
+        public String decryptCloud(String envelope, String password) {
+            if (password == null || password.length() < 10 || envelope == null
+                    || envelope.getBytes(StandardCharsets.UTF_8).length > MAX_BACKUP_BYTES) {
+                throw new IllegalArgumentException("Arquivo ou senha de sincronização inválidos.");
+            }
+            try {
+                return openBackup(envelope, password);
+            } catch (Exception e) {
+                throw new IllegalStateException("Não foi possível desbloquear os dados da nuvem. Confira a senha.", e);
+            }
+        }
+
+        @JavascriptInterface
         public void biometric() {
             runOnUiThread(MainActivity.this::runBiometric);
+        }
+
+        @JavascriptInterface
+        public void openTokenPage() {
+            runOnUiThread(() -> {
+                Intent intent = new Intent(Intent.ACTION_VIEW,
+                        Uri.parse("https://github.com/settings/tokens/new?scopes=gist&description=Notas%20Uteis"));
+                try {
+                    startActivity(intent);
+                } catch (android.content.ActivityNotFoundException e) {
+                    toast("Não foi possível abrir o GitHub neste aparelho.");
+                }
+            });
         }
 
         @JavascriptInterface
