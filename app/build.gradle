@@ -1,5 +1,8 @@
 plugins { id 'com.android.application' }
 
+def keystoreFile = System.getenv('KEYSTORE_FILE')
+def buildNumber = System.getenv('GITHUB_RUN_NUMBER') ?: '1'
+
 android {
     namespace 'com.notasuteis.app'
     compileSdk 34
@@ -8,12 +11,27 @@ android {
         applicationId "com.notasuteis.app"
         minSdk 24
         targetSdk 34
-        versionCode 1
-        versionName "1.0"
+        versionCode buildNumber.toInteger()
+        versionName "1.0.${buildNumber}"
+    }
+
+    signingConfigs {
+        if (keystoreFile) {
+            release {
+                storeFile file(keystoreFile)
+                storeType 'JKS'
+                storePassword System.getenv('KEYSTORE_PASSWORD')
+                keyAlias System.getenv('KEY_ALIAS')
+                keyPassword System.getenv('KEYSTORE_PASSWORD')
+            }
+        }
     }
 
     buildTypes {
-        release { minifyEnabled false }
+        release {
+            minifyEnabled false
+            if (keystoreFile) signingConfig signingConfigs.release
+        }
     }
 
     compileOptions {

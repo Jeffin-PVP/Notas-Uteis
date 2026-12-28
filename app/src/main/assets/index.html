@@ -21,13 +21,13 @@ button{cursor:pointer}
 .pin-dots{display:flex;justify-content:center;gap:10px;min-height:24px;margin:12px 0 20px}
 .pin-dots i{width:13px;height:13px;border:2px solid var(--pur);border-radius:50%}
 .pin-dots i.on{background:var(--grad);border-color:transparent;box-shadow:var(--glow)}
-.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}
-.keypad button{height:55px;border:1px solid var(--line);border-radius:14px;background:var(--card2);font-size:21px;font-weight:650}
+.keypad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.keypad button{height:58px;border:1px solid var(--line);border-radius:14px;background:var(--card2);font-size:22px;font-weight:650}
 .keypad button:active,.btn:active,.icon:active{transform:scale(.97)}
-.gate-actions{display:flex;gap:8px;margin-top:12px}
-.gate-actions button{flex:1}
 .gate-msg{min-height:21px;margin-top:11px;color:#ff8b9b;font-size:13px}
-.hint{font-size:11px!important;color:var(--mut);margin:14px 0 0!important}
+.gatebox.shake{animation:shake .35s}
+@keyframes shake{20%,60%{transform:translateX(-8px)}40%,80%{transform:translateX(8px)}}
+.biobtn{width:100%;margin-top:13px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--card2);font-size:15px}
 #app{max-width:760px;min-height:100dvh;margin:auto;padding-bottom:92px}
 header{position:sticky;top:0;z-index:5;padding:12px 16px 10px;background:rgba(11,8,32,.92);backdrop-filter:blur(14px);border-bottom:1px solid var(--line)}
 .top{display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -56,8 +56,12 @@ main{padding:15px 16px}
 .note-preview{margin-top:5px;color:#c2badf;font-size:13px;line-height:1.45;white-space:pre-wrap;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .note-meta{display:flex;align-items:center;flex-wrap:wrap;gap:6px;margin-top:9px}
 .tag{padding:3px 8px;border-radius:8px;background:var(--card2);border:1px solid var(--line);font-size:10px;color:var(--mut)}
-.star{width:33px;height:33px;flex:none;border:0;border-radius:10px;background:transparent;color:var(--mut);font-size:18px}
+.card-tools{display:flex;gap:2px;flex:none}
+.star,.edit-note{width:33px;height:33px;border:0;border-radius:10px;background:transparent;color:var(--mut);font-size:18px}
 .star.on{color:#fbbf24}
+.edit-note{color:var(--cy)}
+.detail-title{font-size:20px;line-height:1.35;overflow-wrap:anywhere}
+.detail-body{min-height:70px;color:#d4cdef;line-height:1.65;white-space:pre-wrap;overflow-wrap:anywhere;padding:8px 2px 18px}
 .empty{text-align:center;padding:50px 18px;color:var(--mut)}
 .empty .emoji{font-size:48px;margin-bottom:8px}
 .empty b{display:block;color:var(--txt);font-size:16px;margin-bottom:4px}
@@ -79,6 +83,13 @@ main{padding:15px 16px}
 .switchrow small{display:block;color:var(--mut);font-size:11px;margin-top:3px}
 .switchrow input{width:21px;height:21px;accent-color:var(--pur)}
 .section-title{font-size:12px;color:var(--mut);font-weight:750;letter-spacing:.8px;text-transform:uppercase;margin:19px 2px 9px}
+.settings-menu{display:grid;gap:8px}
+.menu-item{display:flex;align-items:center;gap:12px;width:100%;padding:13px 12px;border:1px solid var(--line);border-radius:13px;background:var(--card);text-align:left}
+.menu-item>span:first-child{width:28px;font-size:21px;text-align:center}
+.menu-item .menu-text{flex:1}
+.menu-item strong{display:block;font-size:14px}
+.menu-item small{display:block;margin-top:3px;color:var(--mut);font-size:11px}
+.menu-item .arrow{color:var(--mut);font-size:20px}
 .catrow{display:flex;align-items:center;gap:9px;padding:10px 11px;background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:7px}
 .catdot{width:13px;height:13px;border-radius:5px;flex:none}
 .catrow strong{flex:1;font-size:14px}
@@ -93,19 +104,14 @@ main{padding:15px 16px}
 </head>
 <body>
 <section id="gate">
-  <div class="gatebox">
+  <div class="gatebox" id="gatebox">
     <div class="logo">🗒️</div>
     <h1>NOTAS ÚTEIS</h1>
     <p id="gate-copy"></p>
     <div class="pin-dots" id="dots"></div>
     <div class="keypad" id="keypad"></div>
-    <div class="gate-actions">
-      <button class="btn alt" onclick="erasePin()">⌫ Apagar</button>
-      <button class="btn" onclick="submitPin()">Continuar</button>
-    </div>
-    <button id="bio-button" class="btn alt hide" style="margin-top:9px" onclick="Vault.biometric()">◉ Desbloquear com biometria</button>
+    <button id="bio-button" class="biobtn hide" onclick="Vault.biometric()">👆 Usar biometria</button>
     <div class="gate-msg" id="gate-msg"></div>
-    <p class="hint">Seus dados ficam criptografados neste aparelho.</p>
   </div>
 </section>
 <section id="app" class="hide">
@@ -132,7 +138,7 @@ main{padding:15px 16px}
 <script>
 const COLORS=['#a855f7','#3b82f6','#22d3ee','#22c55e','#f59e0b','#ec4899','#f97316'];
 const THEMES={roxo:['#a855f7','#3b82f6','#22d3ee'],oceano:['#22d3ee','#3b82f6','#67e8f9'],matrix:['#22c55e','#14b8a6','#86efac'],rosa:['#ec4899','#8b5cf6','#f9a8d4'],fogo:['#f97316','#ef4444','#fdba74']};
-let notes=[],categories=[],settings={theme:'roxo'},filter='all',query='',pin='',firstPin='',gateMode='unlock',gateStep=1,sortOldest=false,toastTimer,restoreCandidate=null;
+let notes=[],categories=[],settings={theme:'roxo'},filter='all',query='',pin='',firstPin='',gateMode='login',sortOldest=false,toastTimer,restoreCandidate=null;
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,9);
@@ -147,27 +153,29 @@ function normalizeData(d){
   return{notes,categories:cats,settings:{theme}};
 }
 function loadData(){try{const d=normalizeData(JSON.parse(Vault.loadData()));notes=d.notes;categories=d.categories;settings=d.settings;applyTheme();render()}catch(e){$('app').classList.add('hide');$('gate').classList.remove('hide');$('gate-msg').textContent='Não foi possível abrir o cofre local. Seus dados foram preservados; feche e abra o app novamente.';throw e}}
-function gate(mode){gateMode=mode;gateStep=1;pin='';firstPin='';$('app').classList.add('hide');$('gate').classList.remove('hide');$('gate-msg').textContent='';$('bio-button').classList.toggle('hide',mode!=='unlock'||!Vault.biometricEnabled());$('gate-copy').textContent=mode==='unlock'?'Digite seu PIN para desbloquear as notas.':gateStep===1?'Crie um PIN numérico de 4 a 8 dígitos.':'Confirme o PIN que você acabou de criar.';drawDots();drawKeys()}
-function drawKeys(){ $('keypad').innerHTML=['1','2','3','4','5','6','7','8','9','', '0','⌫'].map(k=>k?`<button onclick="${k==='⌫'?'erasePin()':`typePin('${k}')`}">${k}</button>`:'<span></span>').join('')}
-function drawDots(){const n=gateMode==='setup'&&gateStep===2?firstPin.length:8;$('dots').innerHTML=Array.from({length:n},(_,i)=>`<i class="${i<pin.length?'on':''}"></i>`).join('')}
-function typePin(n){if(pin.length<8){pin+=n;drawDots();$('gate-msg').textContent=''}}
-function erasePin(){pin=pin.slice(0,-1);drawDots()}
+function gate(mode,autoBio=true){gateMode=mode==='create'?'create':'login';pin='';firstPin='';$('app').classList.add('hide');$('gate').classList.remove('hide');$('gate-msg').textContent='';$('gate-copy').textContent=gateMode==='login'?'Digite sua senha de 4 dígitos':'Crie uma senha de 4 dígitos';const bio=gateMode==='login'&&Vault.biometricEnabled()&&Vault.biometricAvailable();$('bio-button').classList.toggle('hide',!bio);drawDots();drawKeys();if(bio&&autoBio)setTimeout(()=>{if(gateMode==='login'&&!$('gate').classList.contains('hide'))Vault.biometric()},350)}
+function drawKeys(){$('keypad').innerHTML=['1','2','3','4','5','6','7','8','9','⌫','0','✔'].map(k=>`<button onclick="key('${k}')">${k}</button>`).join('')}
+function drawDots(){$('dots').innerHTML=Array.from({length:4},(_,i)=>`<i class="${i<pin.length?'on':''}"></i>`).join('')}
+function failLock(message){const box=$('gatebox');box.classList.remove('shake');void box.offsetWidth;box.classList.add('shake');$('gate-msg').textContent=message;pin='';drawDots()}
+function key(k){$('gate-msg').textContent='';if(k==='⌫'){pin=pin.slice(0,-1);drawDots();return}if(k==='✔'){submitPin();return}if(!/^\d$/.test(k)||pin.length>=4)return;pin+=k;drawDots();if(pin.length===4)submitPin()}
 function submitPin(){
-  if(pin.length<4){$('gate-msg').textContent='O PIN precisa ter pelo menos 4 números.';return}
-  if(gateMode==='setup'){
-    if(gateStep===1){firstPin=pin;pin='';gateStep=2;$('gate-copy').textContent='Digite novamente para confirmar seu novo PIN.';drawDots();return}
-    if(pin!==firstPin){firstPin='';pin='';gateStep=1;$('gate-copy').textContent='Os PINs não coincidiram. Crie um PIN numérico de 4 a 8 dígitos.';drawDots();$('gate-msg').textContent='Tente novamente.';return}
-    try{categories=[{id:uid(),name:'Pessoal',color:COLORS[0]},{id:uid(),name:'Ideias',color:COLORS[1]},{id:uid(),name:'Trabalho',color:COLORS[2]}];notes=[];settings={theme:'roxo'};save();Vault.setPin(pin);pin='';showApp()}catch(e){$('gate-msg').textContent='Não foi possível salvar o cofre ou configurar o PIN com segurança. Tente novamente.'}return
+  if(pin.length<4)return failLock('A senha tem 4 dígitos');
+  if(gateMode==='create'){firstPin=pin;pin='';gateMode='confirm';drawDots();$('gate-copy').textContent='Confirme a senha';return}
+  if(gateMode==='confirm'){
+    if(pin!==firstPin){firstPin='';gateMode='create';$('gate-copy').textContent='Crie uma senha de 4 dígitos';return failLock('As senhas não batem, tente de novo')}
+    try{categories=[{id:uid(),name:'Pessoal',color:COLORS[0]},{id:uid(),name:'Ideias',color:COLORS[1]},{id:uid(),name:'Trabalho',color:COLORS[2]}];notes=[];settings={theme:'roxo'};save();Vault.setPin(pin);pin='';unlock();toast('🔐 Senha criada! Bem-vindo(a), player!')}catch(e){failLock('Não foi possível salvar o cofre ou configurar a senha. Tente novamente.')}return
   }
-  let result;try{result=Vault.verifyPin(pin)}catch(e){pin='';drawDots();$('gate-msg').textContent='Não foi possível verificar o PIN com segurança. Tente novamente.';return}pin='';drawDots();
-  if(result==='ok')showApp();
-  else if(result.startsWith('locked:'))$('gate-msg').textContent=`Muitas tentativas. Aguarde ${result.split(':')[1]} segundos.`;
-  else $('gate-msg').textContent='PIN incorreto. Tente novamente.';
+  const entered=pin;pin='';drawDots();
+  let result;try{result=Vault.verifyPin(entered)}catch(e){return failLock('Não foi possível verificar a senha. Tente novamente.')}
+  if(result==='ok')unlock()
+  else if(result.startsWith('locked:'))failLock(`Muitas tentativas. Aguarde ${result.split(':')[1]}s`);
+  else failLock('Senha incorreta');
 }
-function showApp(){$('gate').classList.add('hide');$('app').classList.remove('hide');loadData();$('subtitle').textContent=`${notes.length} ${notes.length===1?'nota salva':'notas salvas'} · guardadas só neste aparelho`}
-window.onBiometric=ok=>{if(ok)showApp()};
+function unlock(){gateMode='login';$('gate').classList.add('hide');$('app').classList.remove('hide');loadData();updateSubtitle()}
+window.onBiometric=ok=>{if(ok&&gateMode==='login'&&!$('gate').classList.contains('hide'))unlock()};
 window.onBiometricError=message=>{$('gate-msg').textContent=message};
-function lockApp(){if($('app').classList.contains('hide'))return;notes=[];categories=[];restoreCandidate=null;$('query').value='';closeModal();gate('unlock')}
+window.resumeBiometric=()=>{if(gateMode==='login'&&!$('gate').classList.contains('hide')&&Vault.biometricEnabled()&&Vault.biometricAvailable())Vault.biometric()};
+function lockApp(autoBio=true){if($('app').classList.contains('hide'))return;notes=[];categories=[];restoreCandidate=null;$('query').value='';closeModal();gate('login',autoBio)}
 function handleBack(){if(!$('modal').classList.contains('hide')){restoreCandidate=null;closeModal();return true}return false}
 function toast(message){const el=$('toast');el.textContent=message;el.classList.remove('hide');clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.add('hide'),3200)}
 function category(id){return categories.find(c=>c.id===id)}
@@ -183,7 +191,7 @@ function render(){
   $('summary').textContent=`${matches.length} ${matches.length===1?'nota':'notas'}${filter==='fav'?' favorita'+(matches.length===1?'':'s'):''}`;
   $('sort').textContent=sortOldest?'↕ Antigas':'↕ Recentes';
   if(!matches.length){const searching=!!query||filter!=='all';$('notes').innerHTML=`<div class="empty" style="grid-column:1/-1"><div class="emoji">${searching?'🔎':'✨'}</div><b>${searching?'Nenhuma nota encontrada':'Seu caderno está pronto'}</b><span>${searching?'Tente outra busca ou categoria.':'Toque no + para guardar sua primeira ideia.'}</span>${!searching?'<button class="btn" style="max-width:220px" onclick="editNote()">Criar primeira nota</button>':''}</div>`;return}
-  $('notes').innerHTML=matches.map(n=>{const c=category(n.categoryId);return `<article class="note" style="--note-color:${safeColor(c&&c.color)}" onclick="editNote('${n.id}')"><div class="note-main"><div class="note-title">${esc(n.title||'Sem título')}</div>${n.body?`<div class="note-preview">${esc(n.body)}</div>`:''}<div class="note-meta">${c?`<span class="tag" style="color:${safeColor(c.color)}">${esc(c.name)}</span>`:'<span class="tag">Sem categoria</span>'}<span class="tag">${dateLabel(n.updated)}</span></div></div><button class="star ${n.favorite?'on':''}" title="Alternar favorita" onclick="event.stopPropagation();toggleFavorite('${n.id}')">${n.favorite?'★':'☆'}</button></article>`}).join('');
+  $('notes').innerHTML=matches.map(n=>{const c=category(n.categoryId);return `<article class="note" style="--note-color:${safeColor(c&&c.color)}" onclick="viewNote('${n.id}')"><div class="note-main"><div class="note-title">${esc(n.title||'Sem título')}</div>${n.body?`<div class="note-preview">${esc(n.body)}</div>`:''}<div class="note-meta">${c?`<span class="tag" style="color:${safeColor(c.color)}">${esc(c.name)}</span>`:'<span class="tag">Sem categoria</span>'}<span class="tag">${dateLabel(n.updated)}</span></div></div><div class="card-tools"><button class="star ${n.favorite?'on':''}" title="Alternar favorita" aria-label="Alternar favorita" onclick="event.stopPropagation();toggleFavorite('${n.id}')">${n.favorite?'★':'☆'}</button><button class="edit-note" title="Editar nota" aria-label="Editar nota" onclick="event.stopPropagation();editNote('${n.id}')">✎</button></div></article>`}).join('');
 }
 function setFilter(f){filter=f;render()}
 function toggleSort(){sortOldest=!sortOldest;render()}
@@ -200,46 +208,48 @@ function editNote(id){
     <button class="btn" onclick="saveNote('${n.id}')">Salvar nota</button>${old?`<button class="btn danger" style="margin-top:9px" onclick="deleteNote('${n.id}')">Excluir nota</button>`:''}`);
   setTimeout(()=>$('note-title').focus(),80)
 }
+function viewNote(id){const n=notes.find(x=>x.id===id);if(!n)return;const c=category(n.categoryId);modal(`<h2><span class="detail-title">${esc(n.title||'Sem título')}</span><span class="card-tools"><button class="icon" title="Editar nota" aria-label="Editar nota" onclick="editNote('${n.id}')">✎</button><button class="icon" title="Fechar" onclick="closeModal()">✕</button></span></h2><div class="note-meta">${c?`<span class="tag" style="color:${safeColor(c.color)}">${esc(c.name)}</span>`:'<span class="tag">Sem categoria</span>'}<span class="tag">${dateLabel(n.updated)}</span>${n.favorite?'<span class="tag" style="color:#fbbf24">★ Favorita</span>':''}</div><div class="detail-body">${n.body?esc(n.body):'<span style="color:var(--mut);font-style:italic">Sem descrição</span>'}</div>`)}
 function saveNote(id){const title=$('note-title').value.trim(),body=$('note-body').value.trim();if(!title&&!body){toast('Escreva um título ou uma descrição antes de salvar.');return}if(!title){toast('Dê um título para a nota.');$('note-title').focus();return}let n=notes.find(x=>x.id===id);if(!n)n={id,created:Date.now()};Object.assign(n,{title,body,categoryId:$('note-category').value,favorite:$('note-favorite').checked,updated:Date.now()});if(!notes.includes(n))notes.unshift(n);save();closeModal();render();updateSubtitle();toast('Nota salva no cofre 🔐')}
 function deleteNote(id){if(!confirm('Excluir esta nota permanentemente?'))return;notes=notes.filter(n=>n.id!==id);save();closeModal();render();updateSubtitle();toast('Nota excluída')}
-function openSettings(){modal(`<h2>Configurações<button class="icon" onclick="closeModal()">✕</button></h2>
-  <div class="section-title">Aparência</div><div class="field"><label>Tema gamer</label><div class="chips">${Object.entries(THEMES).map(([id,t])=>`<button class="chip ${settings.theme===id?'on':''}" onclick="setTheme('${id}')"><span style="color:${t[0]}">●</span> ${({roxo:'Neon',oceano:'Oceano',matrix:'Matrix',rosa:'Rosa',fogo:'Fogo'})[id]}</button>`).join('')}</div></div>
-  <div class="section-title">Segurança</div>
-  <label class="switchrow"><span>◉ Desbloquear com biometria<small>${Vault.biometricAvailable()?'Use impressão digital ou rosto, se configurados.':'Este aparelho não disponibiliza biometria.'}</small></span><input id="bio-switch" type="checkbox" ${Vault.biometricEnabled()?'checked':''} ${Vault.biometricAvailable()?'':'disabled'} onchange="toggleBiometric(this.checked)"></label>
-  <button class="btn alt" onclick="changePin()">Alterar PIN numérico</button>
-  <div class="section-title">Categorias</div><div id="category-list">${categoryRows()}</div>
-  <button class="btn alt" onclick="editCategory()">＋ Criar categoria</button>
-  <div class="section-title">Backup protegido</div><p class="backup-help">O arquivo de backup é criptografado com uma senha própria. Use pelo menos 10 caracteres e guarde-a: sem ela, não será possível restaurar as notas.</p>
-  <button class="btn alt" onclick="backupDialog('export')">⬇️ Criar backup criptografado</button><button class="btn alt" style="margin-top:8px" onclick="backupDialog('import')">⬆️ Restaurar backup</button>
-  <p class="backup-help" style="margin:12px 0 0">O cofre local é criptografado pelo Android. O PIN protege o acesso ao app; a biometria é opcional. Esquecer o PIN ou a senha de backup não tem recuperação automática.</p>`);
-}
+function settingsPage(title,content){modal(`<h2><span>${title}</span><span class="card-tools"><button class="icon" title="Voltar às configurações" onclick="openSettings()">‹</button><button class="icon" title="Fechar" onclick="closeModal()">✕</button></span></h2>${content}`)}
+function settingItem(icon,title,detail,action){return `<button class="menu-item" onclick="${action}"><span>${icon}</span><span class="menu-text"><strong>${title}</strong><small>${detail}</small></span><span class="arrow">›</span></button>`}
+function openSettings(){modal(`<h2>⚙️ Configurações<button class="icon" onclick="closeModal()">✕</button></h2><div class="settings-menu">
+  ${settingItem('🎨','Aparência e perfil','Tema, cores e identidade visual','openAppearance()')}
+  ${settingItem('🔐','Senha e biometria',Vault.biometricEnabled()?'PIN de 4 dígitos · biometria ligada':'PIN de 4 dígitos · biometria opcional','openSecurity()')}
+  ${settingItem('🏷️','Categorias',`${categories.length} ${categories.length===1?'categoria':'categorias'} para organizar as notas`,'openCategories()')}
+  ${settingItem('📦','Backup e restauração','Arquivos criptografados com senha própria','openBackup()')}
+  </div><p class="backup-help" style="margin:14px 0 0;text-align:center">Notas Úteis · dados locais protegidos pelo Android</p>`)}
+function openAppearance(){const labels={roxo:'Neon Roxo',oceano:'Oceano',matrix:'Matrix',rosa:'Cyber Rosa',fogo:'Fogo'};settingsPage('🎨 Aparência e perfil',`<div class="field"><label>Tema gamer</label><div class="themes">${Object.entries(THEMES).map(([id,t])=>`<button class="chip ${settings.theme===id?'on':''}" onclick="setTheme('${id}')"><span style="color:${t[0]}">●</span> ${labels[id]}</button>`).join('')}</div></div>`)}
+function openSecurity(){const available=Vault.biometricAvailable();settingsPage('🔐 Senha e biometria',`<label class="switchrow"><span>👆 Desbloquear com biometria<small>${available?'Use a biometria cadastrada no aparelho.':'Este aparelho não disponibiliza biometria.'}</small></span><input id="bio-switch" type="checkbox" ${Vault.biometricEnabled()?'checked':''} ${available?'':'disabled'} onchange="toggleBiometric(this.checked)"></label><button class="btn alt" onclick="changePin()">🔑 Trocar senha</button><p class="backup-help" style="margin-top:12px">A senha tem 4 dígitos, como no Agenda Gamer. Após cinco tentativas erradas, o app aguarda 30 segundos. A biometria é opcional.</p>`)}
+function openCategories(){settingsPage('🏷️ Categorias',`<div id="category-list">${categoryRows()}</div><button class="btn alt" onclick="editCategory()">＋ Criar categoria</button><p class="backup-help" style="margin-top:12px">Cada nota pode receber uma categoria e uma cor. Ao excluir uma categoria, as notas são mantidas sem categoria.</p>`)}
+function openBackup(){settingsPage('📦 Backup e restauração',`<p class="backup-help">O arquivo de backup é criptografado com uma senha própria. Use pelo menos 10 caracteres e guarde-a: sem ela, não será possível restaurar as notas.</p><button class="btn alt" onclick="backupDialog('export')">⬇️ Criar backup criptografado</button><button class="btn alt" style="margin-top:8px" onclick="backupDialog('import')">⬆️ Restaurar backup</button><p class="backup-help" style="margin:14px 0 0">O cofre local é criptografado pelo Android. Esquecer o PIN ou a senha do backup não tem recuperação automática.</p>`)}
 function categoryRows(){return categories.length?categories.map(c=>`<div class="catrow"><i class="catdot" style="background:${safeColor(c.color)}"></i><strong>${esc(c.name)}</strong><button title="Editar categoria" onclick="editCategory('${c.id}')">✎</button><button title="Excluir categoria" onclick="deleteCategory('${c.id}')">×</button></div>`).join(''):'<p class="backup-help">Nenhuma categoria. Crie uma para organizar suas notas.</p>'}
-function setTheme(theme){settings.theme=theme;save();applyTheme();openSettings()}
-function toggleBiometric(enabled){try{Vault.setBiometricEnabled(enabled);toast(enabled?'Biometria ativada.':'Biometria desativada.')}catch(e){toast('Não foi possível alterar a biometria.');openSettings()}}
+function setTheme(theme){settings.theme=theme;save();applyTheme();openAppearance()}
+function toggleBiometric(enabled){try{Vault.setBiometricEnabled(enabled);toast(enabled?'Biometria ativada.':'Biometria desativada.');openSecurity()}catch(e){toast('Não foi possível alterar a biometria.');openSecurity()}}
 function editCategory(id){
   const old=categories.find(c=>c.id===id),c=old||{id:uid(),name:'',color:COLORS[0]};
-  modal(`<h2>${old?'Editar categoria':'Nova categoria'}<button class="icon" onclick="openSettings()">✕</button></h2>
+  modal(`<h2>${old?'Editar categoria':'Nova categoria'}<button class="icon" onclick="openCategories()">✕</button></h2>
   <div class="field"><label>Nome</label><input id="cat-name" maxlength="28" placeholder="Ex.: Receitas, Estudos..." value="${esc(c.name)}"></div>
   <div class="field"><label>Cor</label><div class="palette" id="palette">${COLORS.map(col=>`<button class="swatch ${c.color===col?'selected':''}" style="background:${col}" onclick="pickColor('${col}')" aria-label="Selecionar cor"></button>`).join('')}</div><input id="cat-color" type="hidden" value="${safeColor(c.color)}"></div>
   <button class="btn" onclick="saveCategory('${c.id}')">Salvar categoria</button>`)
 }
 function pickColor(color){$('cat-color').value=color;document.querySelectorAll('.swatch').forEach(el=>el.classList.toggle('selected',el.style.backgroundColor===color||el.getAttribute('style')===`background: ${color}`))}
-function saveCategory(id){const name=$('cat-name').value.trim(),color=safeColor($('cat-color').value);if(!name){toast('Digite um nome para a categoria.');return}if(categories.some(c=>c.id!==id&&c.name.toLocaleLowerCase('pt-BR')===name.toLocaleLowerCase('pt-BR'))){toast('Já existe uma categoria com esse nome.');return}let c=categories.find(x=>x.id===id);if(!c){c={id};categories.push(c)}Object.assign(c,{name,color});save();openSettings();render();toast('Categoria salva')}
-function deleteCategory(id){const c=category(id);if(!c)return;if(!confirm(`Excluir a categoria “${c.name}”? As notas ficam salvas sem categoria.`))return;categories=categories.filter(x=>x.id!==id);notes.forEach(n=>{if(n.categoryId===id)n.categoryId=''});if(filter==='cat:'+id)filter='all';save();openSettings();render();toast('Categoria excluída; suas notas foram mantidas')}
-function changePin(){modal(`<h2>Alterar PIN<button class="icon" onclick="openSettings()">✕</button></h2><div class="field"><label>PIN atual</label><input id="old-pin" inputmode="numeric" type="password" maxlength="8" autocomplete="off"></div><div class="field"><label>Novo PIN (4 a 8 dígitos)</label><input id="new-pin" inputmode="numeric" type="password" maxlength="8" autocomplete="new-password"></div><div class="field"><label>Confirme o novo PIN</label><input id="confirm-pin" inputmode="numeric" type="password" maxlength="8" autocomplete="new-password"></div><button class="btn" onclick="savePinChange()">Atualizar PIN</button>`)}
-function savePinChange(){const old=$('old-pin').value,nw=$('new-pin').value,confirmPin=$('confirm-pin').value;if(!/^\d{4,8}$/.test(nw)){toast('O novo PIN deve ter de 4 a 8 números.');return}if(nw!==confirmPin){toast('A confirmação do novo PIN não corresponde.');return}let result;try{result=Vault.verifyPin(old)}catch(e){toast('Não foi possível verificar o PIN atual.');return}if(result!=='ok'){toast(result.startsWith('locked:')?`Aguarde ${result.split(':')[1]} segundos.`:'O PIN atual está incorreto.');return}try{Vault.setPin(nw);toast('PIN atualizado com segurança.');openSettings()}catch(e){toast('Não foi possível atualizar o PIN.')}}
-function backupDialog(mode){modal(`<h2>${mode==='export'?'Criar backup':'Restaurar backup'}<button class="icon" onclick="openSettings()">✕</button></h2><p class="backup-help">${mode==='export'?'Crie uma senha exclusiva para criptografar o arquivo. Ela não é salva pelo app.':'Escolha o arquivo e informe a senha usada ao criá-lo. A restauração substitui as notas e categorias atuais.'}</p>${mode==='export'?'<div class="field"><label>Senha do backup (mínimo 10 caracteres)</label><input id="backup-password" type="password" autocomplete="new-password"></div><div class="field"><label>Confirme a senha</label><input id="backup-confirm" type="password" autocomplete="new-password"></div><button class="btn" onclick="startBackupExport()">Escolher onde salvar</button>':'<div class="field"><label>Senha do backup</label><input id="backup-password" type="password" autocomplete="off"></div><button class="btn" onclick="startBackupImport()">Selecionar arquivo e restaurar</button>'}`)
+function saveCategory(id){const name=$('cat-name').value.trim(),color=safeColor($('cat-color').value);if(!name){toast('Digite um nome para a categoria.');return}if(categories.some(c=>c.id!==id&&c.name.toLocaleLowerCase('pt-BR')===name.toLocaleLowerCase('pt-BR'))){toast('Já existe uma categoria com esse nome.');return}let c=categories.find(x=>x.id===id);if(!c){c={id};categories.push(c)}Object.assign(c,{name,color});save();openCategories();render();toast('Categoria salva')}
+function deleteCategory(id){const c=category(id);if(!c)return;if(!confirm(`Excluir a categoria “${c.name}”? As notas ficam salvas sem categoria.`))return;categories=categories.filter(x=>x.id!==id);notes.forEach(n=>{if(n.categoryId===id)n.categoryId=''});if(filter==='cat:'+id)filter='all';save();openCategories();render();toast('Categoria excluída; suas notas foram mantidas')}
+function changePin(){settingsPage('🔑 Trocar senha',`<div class="field"><label>Senha atual</label><input id="old-pin" inputmode="numeric" type="password" maxlength="4" autocomplete="off"></div><div class="field"><label>Nova senha (4 dígitos)</label><input id="new-pin" inputmode="numeric" type="password" maxlength="4" autocomplete="new-password"></div><div class="field"><label>Confirme a nova senha</label><input id="confirm-pin" inputmode="numeric" type="password" maxlength="4" autocomplete="new-password"></div><button class="btn" onclick="savePinChange()">Salvar senha</button>`)}
+function savePinChange(){const old=$('old-pin').value,nw=$('new-pin').value,confirmPin=$('confirm-pin').value;if(!/^\d{4}$/.test(nw)){toast('A nova senha precisa ter 4 dígitos.');return}if(nw!==confirmPin){toast('A confirmação da senha não corresponde.');return}let result;try{result=Vault.verifyPin(old)}catch(e){toast('Não foi possível verificar a senha atual.');return}if(result!=='ok'){toast(result.startsWith('locked:')?`Aguarde ${result.split(':')[1]}s.`:'A senha atual está incorreta.');return}try{Vault.setPin(nw);toast('Senha atualizada com segurança.');openSecurity()}catch(e){toast('Não foi possível atualizar a senha.')}}
+function backupDialog(mode){modal(`<h2>${mode==='export'?'Criar backup':'Restaurar backup'}<button class="icon" onclick="openBackup()">✕</button></h2><p class="backup-help">${mode==='export'?'Crie uma senha exclusiva para criptografar o arquivo. Ela não é salva pelo app.':'Escolha o arquivo e informe a senha usada ao criá-lo. A restauração substitui as notas e categorias atuais.'}</p>${mode==='export'?'<div class="field"><label>Senha do backup (mínimo 10 caracteres)</label><input id="backup-password" type="password" autocomplete="new-password"></div><div class="field"><label>Confirme a senha</label><input id="backup-confirm" type="password" autocomplete="new-password"></div><button class="btn" onclick="startBackupExport()">Escolher onde salvar</button>':'<div class="field"><label>Senha do backup</label><input id="backup-password" type="password" autocomplete="off"></div><button class="btn" onclick="startBackupImport()">Selecionar arquivo e restaurar</button>'}`)
 }
 function startBackupExport(){const p=$('backup-password').value;if(p.length<10){toast('Use uma senha com pelo menos 10 caracteres.');return}if(p!==$('backup-confirm').value){toast('As senhas não correspondem.');return}try{Vault.exportBackup(JSON.stringify({notes,categories,settings}),p);closeModal()}catch(e){toast('Não foi possível iniciar a criação do backup.')}}
 function startBackupImport(){const p=$('backup-password').value;if(p.length<10){toast('A senha precisa ter pelo menos 10 caracteres.');return}try{Vault.importBackup(p);closeModal()}catch(e){toast('Não foi possível iniciar a restauração do backup.')}}
 window.onBackupError=message=>toast(message);
 window.onBackupSaved=()=>toast('Backup criptografado salvo.');
 window.onBackupLoaded=text=>{try{const d=normalizeData(JSON.parse(text));restoreCandidate=d;modal(`<h2>Confirmar restauração<button class="icon" onclick="cancelRestore()">✕</button></h2><p class="backup-help">O backup foi desbloqueado. A restauração vai substituir ${notes.length} notas e ${categories.length} categorias atuais pelas ${d.notes.length} notas e ${d.categories.length} categorias do arquivo.</p><button class="btn" onclick="applyRestore()">Substituir e restaurar</button><button class="btn alt" style="margin-top:8px" onclick="cancelRestore()">Cancelar</button>`)}catch(e){toast('O conteúdo do backup não tem um formato válido.')}};
-function cancelRestore(){restoreCandidate=null;openSettings()}
+function cancelRestore(){restoreCandidate=null;openBackup()}
 function applyRestore(){if(!restoreCandidate)return;notes=restoreCandidate.notes;categories=restoreCandidate.categories;settings=Object.assign({theme:'roxo'},restoreCandidate.settings||{});restoreCandidate=null;filter='all';save();applyTheme();closeModal();render();updateSubtitle();toast('Backup restaurado no cofre 🔐')}
 function init(){
-  if(!Vault.hasPin())gate('setup');else gate('unlock');
-  document.addEventListener('keydown',e=>{if(!$('gate').classList.contains('hide')){if(/^\d$/.test(e.key))typePin(e.key);else if(e.key==='Backspace')erasePin();else if(e.key==='Enter')submitPin()}else if(e.key==='Escape')closeModal()});
+  if(!Vault.hasPin())gate('create');else gate('login');
+  document.addEventListener('keydown',e=>{if(!$('gate').classList.contains('hide')){if(/^\d$/.test(e.key))key(e.key);else if(e.key==='Backspace')key('⌫');else if(e.key==='Enter')key('✔')}else if(e.key==='Escape')closeModal()});
 }
 init();
 </script>

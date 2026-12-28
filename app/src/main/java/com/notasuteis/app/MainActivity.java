@@ -52,6 +52,8 @@ public class MainActivity extends FragmentActivity {
 
     private WebView web;
     private boolean filePickerPending;
+    private boolean biometricPromptActive;
+    private boolean autoBiometricWhenResumed;
     private String pendingBackupText;
     private String pendingBackupPassword;
     private final ExecutorService fileExecutor = Executors.newSingleThreadExecutor();
@@ -84,10 +86,20 @@ public class MainActivity extends FragmentActivity {
 
     @Override
     protected void onStop() {
-        if (!filePickerPending && web != null) {
-            web.evaluateJavascript("window.lockApp&&lockApp()", null);
+        if (!filePickerPending && !biometricPromptActive && web != null) {
+            autoBiometricWhenResumed = true;
+            web.evaluateJavascript("window.lockApp&&lockApp(false)", null);
         }
         super.onStop();
+    }
+
+    @Override
+    protected void onResume() {
+        super.onResume();
+        if (autoBiometricWhenResumed && web != null) {
+            autoBiometricWhenResumed = false;
+            web.postDelayed(() -> web.evaluateJavascript("window.resumeBiometric&&resumeBiometric()", null), 250);
+        }
     }
 
     @Override
@@ -233,11 +245,19 @@ public class MainActivity extends FragmentActivity {
                 new BiometricPrompt.AuthenticationCallback() {
                     @Override
                     public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult result) {
+                        biometricPromptActive = false;
+                        try {
+                            resetPinFailuresInternal();
+                        } catch (IllegalStateException e) {
+                            js("window.onBiometricError&&onBiometricError('Não foi possível atualizar o bloqueio de tentativas.')");
+                            return;
+                        }
                         js("window.onBiometric&&onBiometric(true)");
                     }
 
                     @Override
                     public void onAuthenticationError(int code, CharSequence message) {
+                        biometricPromptActive = false;
                         if (code != BiometricPrompt.ERROR_NEGATIVE_BUTTON
                                 && code != BiometricPrompt.ERROR_USER_CANCELED
                                 && code != BiometricPrompt.ERROR_CANCELED) {
@@ -246,12 +266,18 @@ public class MainActivity extends FragmentActivity {
                         }
                     }
                 });
-        prompt.authenticate(new BiometricPrompt.PromptInfo.Builder()
-                .setTitle("Notas Úteis")
-                .setSubtitle("Confirme sua identidade para desbloquear")
-                .setNegativeButtonText("Usar PIN")
-                .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK)
-                .build());
+        try {
+            biometricPromptActive = true;
+            prompt.authenticate(new BiometricPrompt.PromptInfo.Builder()
+                    .setTitle("Notas Úteis")
+                    .setSubtitle("Confirme sua identidade para desbloquear")
+                    .setNegativeButtonText("Usar senha")
+                    .setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_WEAK)
+                    .build());
+        } catch (RuntimeException e) {
+            biometricPromptActive = false;
+            js("window.onBiometricError&&onBiometricError('Não foi possível iniciar a biometria. Use sua senha.')");
+        }
     }
 
     private void js(String script) {
@@ -262,6 +288,12 @@ public class MainActivity extends FragmentActivity {
         runOnUiThread(() -> Toast.makeText(this, message, Toast.LENGTH_LONG).show());
     }
 
+    private void resetPinFailuresInternal() {
+        if (!prefs().edit().putInt("failures", 0).putLong("blocked_until", 0).commit()) {
+            throw new IllegalStateException("Não foi possível salvar o estado de tentativas.");
+        }
+    }
+
     private final class VaultBridge {
         @JavascriptInterface
         public boolean hasPin() {
@@ -270,8 +302,8 @@ public class MainActivity extends FragmentActivity {
 
         @JavascriptInterface
         public void setPin(String pin) {
-            if (pin == null || !pin.matches("\\d{4,8}")) {
-                throw new IllegalArgumentException("O PIN deve ter de 4 a 8 números.");
+            if (pin == null || !pin.matches("\\d{4}")) {
+                throw new IllegalArgumentException("A senha deve ter exatamente 4 dígitos.");
             }
             byte[] hash = null;
             try {
@@ -311,14 +343,18 @@ public class MainActivity extends FragmentActivity {
                     java.util.Arrays.fill(actual, (byte) 0);
                 }
                 if (valid) {
-                    prefs().edit().putInt("failures", 0).putLong("blocked_until", 0).commit();
+                    resetPinFailuresInternal();
                     return "ok";
                 }
                 int failures = prefs().getInt("failures", 0) + 1;
-                long delay = failures < 5 ? 0 : Math.min(300, 5L << Math.min(failures - 5, 6));
-                prefs().edit().putInt("failures", failures)
-                        .putLong("blocked_until", delay == 0 ? 0 : now + delay * 1000).commit();
-                return delay == 0 ? "invalid" : "locked:" + delay;
+                boolean locked = failures >= 5;
+                long blockedUntil = locked ? now + 30_000 : 0;
+                int storedFailures = locked ? 0 : failures;
+                if (!prefs().edit().putInt("failures", storedFailures)
+                        .putLong("blocked_until", blockedUntil).commit()) {
+                    throw new IllegalStateException("Não foi possível atualizar o bloqueio de tentativas.");
+                }
+                return locked ? "locked:30" : "invalid";
             } catch (Exception e) {
                 throw new IllegalStateException("Não foi possível verificar o PIN.", e);
             }
