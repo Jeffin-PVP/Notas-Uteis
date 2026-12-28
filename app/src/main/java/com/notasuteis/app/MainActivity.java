@@ -348,10 +348,10 @@ public class MainActivity extends FragmentActivity {
                 }
                 int failures = prefs().getInt("failures", 0) + 1;
                 boolean locked = failures >= 5;
-                long blockedUntil = locked ? now + 30_000 : 0;
+                long newBlockedUntil = locked ? now + 30_000 : 0;
                 int storedFailures = locked ? 0 : failures;
                 if (!prefs().edit().putInt("failures", storedFailures)
-                        .putLong("blocked_until", blockedUntil).commit()) {
+                        .putLong("blocked_until", newBlockedUntil).commit()) {
                     throw new IllegalStateException("Não foi possível atualizar o bloqueio de tentativas.");
                 }
                 return locked ? "locked:30" : "invalid";
