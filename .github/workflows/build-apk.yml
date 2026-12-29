@@ -76,13 +76,13 @@ jobs:
       - uses: actions/download-artifact@v4
         with:
           path: release
-      - name: Publish prerelease assets
+      - name: Publish release assets
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}-${{ github.run_attempt }}
           target_commitish: ${{ github.sha }}
           name: Notas Úteis build ${{ github.run_number }}
-          prerelease: true
+          prerelease: false
           generate_release_notes: true
           files: |
             release/**/*.apk

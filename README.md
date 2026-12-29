@@ -55,4 +55,4 @@ O keystore deve ser criado uma única vez e guardado em local seguro. Não o env
 
 ## GitHub Releases
 
-Cada push na branch `main` (ou execução manual do workflow) compila o APK assinado e os dois aplicativos Windows. Quando todos os builds passam, o workflow publica os arquivos em uma **pre-release** do repositório, com uma tag `build-*`. Isso mantém builds automáticos separados das versões estáveis.
+Cada push na branch `main` (ou execução manual do workflow) compila o APK assinado e os dois aplicativos Windows. Quando todos os builds passam, o workflow publica os arquivos em uma **release normal** do repositório, com uma tag `build-*`.
