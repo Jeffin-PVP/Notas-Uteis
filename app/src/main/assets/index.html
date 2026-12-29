@@ -251,7 +251,7 @@ window.onBackupLoaded=text=>{try{const d=normalizeData(JSON.parse(text));restore
 function cancelRestore(){restoreCandidate=null;openBackup()}
 function applyRestore(){if(!restoreCandidate)return;notes=restoreCandidate.notes;categories=restoreCandidate.categories;settings=Object.assign({theme:'roxo'},restoreCandidate.settings||{});deletedNotes=restoreCandidate.deletedNotes;deletedCategories=restoreCandidate.deletedCategories;restoreCandidate=null;filter='all';save();applyTheme();closeModal();render();updateSubtitle();toast('Backup restaurado no cofre 🔐')}
 const CLOUD_FILE='notas-uteis.enc.json',GITHUB_API='https://api.github.com';
-let cloudSyncTimer=null,cloudSyncing=false,cloudMessage='';
+let cloudSyncTimer=null,cloudSyncing=false,cloudSyncPending=false,cloudMessage='';
 function cloudConfig(){try{return JSON.parse(Vault.getCloudConfig()||'{}')}catch(e){throw Error('Não foi possível ler as configurações protegidas da nuvem.')}}
 function saveCloudConfig(c){Vault.saveCloudConfig(JSON.stringify(c))}
 function recordDeletion(list,id,time){const old=list.find(x=>x.id===id);if(old)old.deleted=Math.max(old.deleted,time);else list.push({id,deleted:time});return list}
@@ -283,7 +283,7 @@ async function findCloudGist(token,content){
 }
 function cloudErrorMessage(e){if(e.status===401)return'Chave do GitHub inválida ou expirada.';if(e.status===403)return'GitHub negou o acesso. Confira se a chave permite Gists.';if(e.status===404)return'Gist não encontrado; vou procurar ou criar outro na próxima tentativa.';return'Falha na sincronização. Confira a internet e tente novamente.'}
 function setCloudMessage(message){cloudMessage=message;const el=$('cloud-state');if(el)el.textContent=message}
-function queueCloudSync(){if(cloudSyncing)return;let c;try{c=cloudConfig()}catch(e){return}if(!c.token||!c.password)return;clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(()=>syncCloud(true),2500)}
+function queueCloudSync(){if(cloudSyncing){cloudSyncPending=true;return}let c;try{c=cloudConfig()}catch(e){return}if(!c.token||!c.password)return;clearTimeout(cloudSyncTimer);cloudSyncTimer=setTimeout(()=>syncCloud(true),2500)}
 async function syncCloud(showFeedback=true){
   if(cloudSyncing)return false;
   let c;try{c=cloudConfig()}catch(e){if(showFeedback)toast(e.message);return false}
@@ -291,17 +291,19 @@ async function syncCloud(showFeedback=true){
   if(!navigator.onLine){setCloudMessage('Sem conexão com a internet.');if(showFeedback)toast('Sem conexão com a internet.');return false}
   cloudSyncing=true;setCloudMessage('Sincronizando com criptografia…');
   try{
-    const local=normalizeData(cloudData());
+    const initialLocal=normalizeData(cloudData());
     let remote=null,remoteCanonical='',gistId=c.gist;
-    if(!gistId)gistId=await findCloudGist(c.token,Vault.encryptCloud(cloudSnapshot(local),c.password));
+    if(!gistId)gistId=await findCloudGist(c.token,Vault.encryptCloud(cloudSnapshot(initialLocal),c.password));
     const gist=await githubRequest('/gists/'+encodeURIComponent(gistId),c.token);
     const file=gist.files&&gist.files[CLOUD_FILE];
     if(file){if(Number(file.size)>10*1024*1024)throw Object.assign(Error('Arquivo de nuvem acima do limite.'),{code:'CLOUD_SIZE'});let envelope=file.content;if(file.truncated){const raw=await fetch(file.raw_url),length=Number(raw.headers.get('content-length'));if(!raw.ok)throw Error('Não foi possível baixar o arquivo criptografado da nuvem.');if(length>10*1024*1024)throw Object.assign(Error('Arquivo de nuvem acima do limite.'),{code:'CLOUD_SIZE'});envelope=await raw.text()}if(envelope.length>10*1024*1024)throw Object.assign(Error('Arquivo de nuvem acima do limite.'),{code:'CLOUD_SIZE'});
       let plaintext;try{plaintext=Vault.decryptCloud(envelope,c.password)}catch(decryptError){const error=Error('A senha da nuvem não confere ou o arquivo criptografado está inválido.');error.code='CLOUD_DECRYPT';throw error}if(plaintext.length>7*1024*1024)throw Object.assign(Error('Dados de nuvem acima do limite.'),{code:'CLOUD_SIZE'});remote=normalizeData(JSON.parse(plaintext));remoteCanonical=cloudSnapshot(remote)}
     if(!remote){remote={notes:[],categories:[],settings:{theme:'roxo'},deletedNotes:[],deletedCategories:[]};remoteCanonical=''}
+    const local=normalizeData(cloudData());
+    cloudSyncPending=false;
     const merged=mergeCloudData(local,remote),mergedCanonical=cloudSnapshot(merged);
     notes=merged.notes;categories=merged.categories;settings=merged.settings;deletedNotes=merged.deletedNotes;deletedCategories=merged.deletedCategories;
-    save();applyTheme();render();updateSubtitle();
+    save();cloudSyncPending=false;applyTheme();render();updateSubtitle();
     if(mergedCanonical!==remoteCanonical){
       const encrypted=Vault.encryptCloud(mergedCanonical,c.password);
       await githubRequest('/gists/'+encodeURIComponent(gistId),c.token,{method:'PATCH',body:JSON.stringify({files:{[CLOUD_FILE]:{content:encrypted}}})});
@@ -315,7 +317,7 @@ async function syncCloud(showFeedback=true){
     if(e.status===404){c.gist='';try{saveCloudConfig(c)}catch(saveError){message='O Gist sumiu e não foi possível atualizar a configuração protegida.'}}
     setCloudMessage(message);if(showFeedback)toast(message);
     return false;
-  }finally{cloudSyncing=false}
+  }finally{const retry=cloudSyncPending;cloudSyncPending=false;cloudSyncing=false;if(retry)queueCloudSync()}
 }
 function openCloudSync(){
   const c=cloudConfig(),connected=!!(c.token&&c.password);
